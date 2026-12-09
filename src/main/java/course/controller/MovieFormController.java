@@ -19,24 +19,17 @@ public class MovieFormController {
 
     private MovieService service;
     private Movie movie;          // null = add mode
-    private boolean saved = false;
 
     public void setService(MovieService service, Movie movie) {
         this.service = service;
         this.movie = movie;
         if (movie != null) {
-            // TODO 7: modul de editare: completati titleField, directorField, yearField si durationField
-            //  cu datele filmului (indiciu: String.valueOf pentru numere)
             titleField.setText(movie.getTitle());
             directorField.setText(movie.getDirector());
             yearField.setText(String.valueOf(movie.getYear()));
             durationField.setText(String.valueOf(movie.getDurationMinutes()));
 
         }
-    }
-
-    public boolean isSaved() {
-        return saved;
     }
 
     @FXML
@@ -64,7 +57,6 @@ public class MovieFormController {
             Alerts.error(titleField, "Save failed", "Error while saving the movie: " + e.getMessage());
             return;
         }
-        saved = true;
         Alerts.info(titleField, movie == null ? "Movie saved" : "Movie updated",
                 "\"" + result.getTitle() + "\" was " + (movie == null ? "saved" : "updated")
                         + " (id " + result.getId() + ").");

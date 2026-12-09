@@ -94,3 +94,15 @@
 .dialog-pane .header-panel { -fx-background-color: -surface; }
 .dialog-pane .header-panel .label { -fx-font-size: 15px; -fx-font-weight: bold; }
 .dialog-pane > .content.label { -fx-text-fill: -text; }
+
+/* Seminar 11: notification in the cashier windows (e.g. SOLD OUT) */
+.notification { -fx-text-fill: #ffb454; -fx-font-weight: bold; }
+
+/* Seminar 11: tabs and charts in the reports window */
+.tab-pane .tab-header-area .tab-header-background { -fx-background-color: transparent; }
+.tab-pane .tab { -fx-background-color: -surface; -fx-background-radius: 8 8 0 0; }
+.tab-pane .tab:selected { -fx-background-color: -accent; }
+.tab-pane .tab .tab-label { -fx-text-fill: -text; }
+.chart-title, .axis-label, .chart-legend-item, .chart-pie-label { -fx-text-fill: -text; -fx-fill: -text; }
+.axis { -fx-tick-label-fill: -muted; }
+.chart-legend { -fx-background-color: transparent; }
