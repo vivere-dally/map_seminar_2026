@@ -5,7 +5,9 @@ import course.domain.User;
 import course.domain.validators.Validator;
 import course.repository.InMemoryRepository;
 import course.repository.Repository;
+import course.repository.ScreeningRepository;
 import course.repository.db.MovieDbRepository;
+import course.repository.db.ScreeningDbRepository;
 import course.repository.db.UserDbRepository;
 import course.repository.file.UserFileRepository;
 
@@ -92,5 +94,17 @@ public class RepositoryFactory {
         if (creator == null)
             throw new IllegalArgumentException("pentru filme nu exista repository de tip " + type);
         return creator.get();
+    }
+
+    /**
+     * Screenings are stored only in the database (they are read together with their movie).
+     *
+     * @return the screening repository
+     */
+    public ScreeningRepository createScreeningRepository() {
+        return new ScreeningDbRepository(
+                props.getProperty("db.url"),
+                props.getProperty("db.user"),
+                props.getProperty("db.password"));
     }
 }

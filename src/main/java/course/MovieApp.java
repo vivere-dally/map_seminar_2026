@@ -1,14 +1,20 @@
 package course;
 
+import course.controller.CashierController;
 import course.controller.MovieController;
+import course.controller.ReportsController;
 import course.domain.Movie;
 import course.domain.MovieSortField;
 import course.domain.validators.MovieValidator;
 import course.repository.PagingRepository;
 import course.repository.Repository;
+import course.repository.ScreeningRepository;
 import course.repository.factory.RepositoryFactory;
 import course.service.MovieService;
+import course.service.ReportService;
+import course.service.ScreeningService;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
@@ -20,33 +26,80 @@ import java.util.Properties;
 
 /**
  * Seminar 9: interfata grafica JavaFX pentru filmele din baza de date cinema.
+ * Seminar 11: ferestrele de casa si fereastra de rapoarte, sincronizate prin Observer.
  */
 public class MovieApp extends Application {
+    private static final int CASHIERS = 2;
 
     @Override
     public void start(Stage stage) throws IOException {
+        RepositoryFactory factory = new RepositoryFactory(loadProperties());
+        MovieService movieService = new MovieService(createMovieRepository(factory));
+        ScreeningRepository screeningRepository = factory.createScreeningRepository();
+        // un singur service pentru toate casele: toate observa acelasi obiect
+        ScreeningService screeningService = new ScreeningService(screeningRepository);
+        ReportService reportService = new ReportService(screeningRepository);
+
         FXMLLoader loader = new FXMLLoader(MovieApp.class.getResource("movie-view.fxml"));
         stage.setScene(new Scene(loader.load()));
         MovieController controller = loader.getController();
-        controller.setService(new MovieService(createRepository()));
+        controller.setService(movieService);
         stage.setTitle("Cinema");
         stage.getIcons().add(new Image(MovieApp.class.getResourceAsStream("cinema-logo.png")));
+        stage.setOnHidden(e -> Platform.exit());   // inchiderea ferestrei principale inchide aplicatia
+        stage.show();
+
+        for (int i = 1; i <= CASHIERS; i++)
+            openCashierWindow("Cashier " + i, screeningService, stage);
+        openReportsWindow(reportService, screeningService, movieService, stage);
+    }
+
+    private void openCashierWindow(String title, ScreeningService service, Stage owner) throws IOException {
+        FXMLLoader loader = new FXMLLoader(MovieApp.class.getResource("cashier-view.fxml"));
+        Stage stage = new Stage();
+        stage.setScene(new Scene(loader.load()));
+        CashierController controller = loader.getController();
+        controller.setService(service);
+        stage.setOnCloseRequest(e -> controller.dispose());   // dezabonare la inchiderea ferestrei
+        stage.setTitle(title);
+        stage.getIcons().setAll(owner.getIcons());
+        stage.show();
+    }
+
+    private void openReportsWindow(ReportService reports, ScreeningService screenings, MovieService movies,
+                                   Stage owner) throws IOException {
+        FXMLLoader loader = new FXMLLoader(MovieApp.class.getResource("reports-view.fxml"));
+        Stage stage = new Stage();
+        stage.setScene(new Scene(loader.load()));
+        ReportsController controller = loader.getController();
+        controller.setServices(reports, screenings, movies);
+        stage.setOnCloseRequest(e -> controller.dispose());   // dezabonare de la ambele service-uri
+        stage.setTitle("Reports");
+        stage.getIcons().setAll(owner.getIcons());
         stage.show();
     }
 
     /**
      *
-     * @return the paging movie repository created by the factory, from config.properties
-     * @throws IOException           if config.properties cannot be read
-     * @throws IllegalStateException if the configured repository has no pagination
+     * @return the configuration from config.properties
+     * @throws IOException if config.properties cannot be read
      */
-    @SuppressWarnings("unchecked")
-    private static PagingRepository<Long, Movie, MovieSortField> createRepository() throws IOException {
+    private static Properties loadProperties() throws IOException {
         Properties props = new Properties();
         try (InputStream in = MovieApp.class.getResourceAsStream("/config.properties")) {
             props.load(in);
         }
-        Repository<Long, Movie> repo = new RepositoryFactory(props).createMovieRepository(new MovieValidator());
+        return props;
+    }
+
+    /**
+     *
+     * @return the paging movie repository created by the factory
+     * @throws IllegalStateException if the configured repository has no pagination
+     */
+    @SuppressWarnings("unchecked")
+    private static PagingRepository<Long, Movie, MovieSortField> createMovieRepository(RepositoryFactory factory) {
+        Repository<Long, Movie> repo = factory.createMovieRepository(new MovieValidator());
         // la executie tipurile generice sunt sterse, deci instanceof verifica doar PagingRepository;
         // singurul PagingRepository de filme este MovieDbRepository, sortat dupa MovieSortField
         if (!(repo instanceof PagingRepository<?, ?, ?> pagingRepo))
