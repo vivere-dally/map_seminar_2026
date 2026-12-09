@@ -1,5 +1,6 @@
 package course.service;
 
+import course.domain.Movie;
 import course.domain.Screening;
 import course.dto.report.DirectorIncome;
 import course.dto.report.HallOccupancy;
@@ -8,6 +9,7 @@ import course.dto.report.MovieTickets;
 import course.repository.ScreeningRepository;
 
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -56,7 +58,14 @@ public class ReportService {
         // TODO(S11) 5: grupati proiectiile din repository.streamOk() dupa film, cu suma biletelor vandute (groupingBy + summingInt),
         //  transformati fiecare intrare in MovieTickets, sortati descrescator dupa bilete (apoi dupa titlu)
         //  si pastrati primele n
-        return List.of();
+        return repository.streamOk()
+                .collect(Collectors.groupingBy(Screening::getMovie, Collectors.summingInt(Screening::getSoldTickets)))
+                .entrySet()
+                .stream()
+                .map(e -> new MovieTickets(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparingInt(MovieTickets::tickets).reversed()
+                        .thenComparing(e -> e.movie().getTitle())
+                ).limit(n).toList();
     }
 
     /**
