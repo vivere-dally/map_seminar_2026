@@ -6,12 +6,16 @@ import course.lib.Page;
 import course.lib.PageRequest;
 import course.lib.Sort;
 import course.repository.PagingRepository;
+import course.lib.event.EntityChangeEvent;
+import course.lib.event.EntityChangeEventType;
+import course.lib.observer.ObservableImpl;
 
 /**
  * The layer between the user interface and the repository: the controllers call
  * only the service, never the repository. The repository validates the movies.
+ * Seminar 11: after each change the observers (the windows) are notified.
  */
-public class MovieService {
+public class MovieService extends ObservableImpl<EntityChangeEvent<Movie>> {
     private final PagingRepository<Long, Movie, MovieSortField> repository;
 
     /**
@@ -39,7 +43,9 @@ public class MovieService {
      */
     public Movie addMovie(String title, String director, int year, int durationMinutes) {
         Movie movie = new Movie(title, director, year, durationMinutes);
-        repository.save(movie);
+        repository.save(movie).ifPresent((m) ->
+                notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.ADD, m))
+        );
         return movie;
     }
 
@@ -52,8 +58,11 @@ public class MovieService {
     public Movie updateMovie(Long id, String title, String director, int year, int durationMinutes) {
         Movie movie = new Movie(title, director, year, durationMinutes);
         movie.setId(id);
+        Movie old = repository.findOne(id)
+                .orElseThrow(() -> new IllegalArgumentException("Nu exista filmul cu id-ul " + id));
         if (repository.update(movie).isPresent())
             throw new IllegalArgumentException("Nu exista filmul cu id-ul " + id);
+        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE, movie, old));
         return movie;
     }
 
@@ -63,7 +72,9 @@ public class MovieService {
      * @throws IllegalArgumentException if there is no movie with the given id
      */
     public Movie deleteMovie(Long id) {
-        return repository.delete(id)
+        Movie deleted = repository.delete(id)
                 .orElseThrow(() -> new IllegalArgumentException("Nu exista filmul cu id-ul " + id));
+        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.DELETE, deleted));
+        return deleted;
     }
 }

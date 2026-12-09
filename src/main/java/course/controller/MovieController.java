@@ -7,6 +7,8 @@ import course.lib.PageRequest;
 import course.lib.Sort;
 import course.lib.SortDirection;
 import course.service.MovieService;
+import course.lib.event.EntityChangeEvent;
+import course.lib.observer.Observer;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -24,7 +26,11 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.util.List;
 
-public class MovieController {
+/**
+ * The main window. Seminar 11: it observes MovieService, so the table is reloaded
+ * only when the service notifies a change (also a change made by this window).
+ */
+public class MovieController implements Observer<EntityChangeEvent<Movie>> {
     private static final int PAGE_SIZE = 3;
 
     @FXML private TableView<Movie> movieTable;
@@ -54,8 +60,6 @@ public class MovieController {
         yearColumn.setCellValueFactory(new PropertyValueFactory<>("year"));
         durationColumn.setCellValueFactory(new PropertyValueFactory<>("durationMinutes"));
         var noSelection = movieTable.getSelectionModel().selectedItemProperty().isNull();
-        // TODO 5: legati (bind) disableProperty() a butoanelor updateButton si deleteButton de noSelection
-        //  (butoanele sunt inactive cat timp niciun film nu este selectat)
         deleteButton.disableProperty().bind(noSelection);
         updateButton.disableProperty().bind(noSelection);
         movieTable.setOnKeyPressed(x -> {
@@ -72,27 +76,36 @@ public class MovieController {
 
     public void setService(MovieService service) {
         this.service = service;
+        service.addObserver(this);   // de acum tabelul se reincarca la notificarile service-ului
         loadPage();
+    }
+
+    /**
+     * Called by the service after a movie is added, updated or deleted.
+     *
+     * @param event - the change
+     */
+    @Override
+    public void update(EntityChangeEvent<Movie> event) {
+        loadPage();
+        movieTable.refresh();
     }
 
     @FXML
     private void onSortChanged() {
         if (service == null) return;   // fired while initializing the combo boxes
-        // TODO 4: sortarea s-a schimbat: reveniti la prima pagina si reincarcati tabelul
         pageRequest = new PageRequest(1, PAGE_SIZE);
         loadPage();
     }
 
     @FXML
     private void onPrevious() {
-        // TODO 1: treceti la pagina anterioara (actualizati pageNumber, apoi reincarcati tabelul cu loadPage())
         pageRequest = pageRequest.prev();
         loadPage();
     }
 
     @FXML
     private void onNext() {
-        // TODO 2: treceti la pagina urmatoare (actualizati pageNumber, apoi reincarcati tabelul cu loadPage())
         pageRequest = pageRequest.next();
         loadPage();
     }
@@ -104,8 +117,6 @@ public class MovieController {
 
     @FXML
     private void onUpdate() {
-        // TODO 6: luati filmul selectat din movieTable si, daca exista, deschideti formularul cu el
-        //  (vezi onAdd() si openForm())
         Movie movie = movieTable.getSelectionModel().getSelectedItem();
         openForm(movie,"editmovie");
     }
@@ -125,7 +136,7 @@ public class MovieController {
             return;
         }
         Alerts.info(movieTable, "Movie deleted", "\"" + selected.getTitle() + "\" was deleted.");
-        loadPage();
+        // fara loadPage() aici: service-ul notifica fereastra (update)
     }
 
     private void openForm(Movie movie, String title) {
@@ -141,11 +152,7 @@ public class MovieController {
             dialog.getIcons().setAll(owner.getIcons());
             dialog.setTitle(title);
             dialog.setResizable(false);
-            dialog.showAndWait();
-            if (controller.isSaved()) {
-                loadPage();
-                movieTable.refresh();
-            }
+            dialog.showAndWait();   // fara loadPage() dupa salvare: service-ul notifica fereastra (update)
         } catch (IOException e) {
             Alerts.error(movieTable, "Error", "Cannot open the form: " + e.getMessage());
         }
@@ -166,8 +173,6 @@ public class MovieController {
         } catch (RuntimeException e) {
             Alerts.error(movieTable, "Database error", "Error while loading movies: " + e.getMessage());
         }
-        // TODO 3: afisati "Page x / y" in pageLabel (pageNumber incepe de la 1, ca in PageRequest),
-        //  dezactivati previousButton pe prima pagina si nextButton pe ultima pagina
         pageLabel.setText("Page " + page.number() + "/" + page.totalPages());
 
         previousButton.setDisable(page.isFirst());
