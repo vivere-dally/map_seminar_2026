@@ -9,6 +9,7 @@ import course.dto.report.MovieTickets;
 import course.repository.ScreeningRepository;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -116,6 +117,14 @@ public class ReportService {
     public List<MonthCount> screeningsPerMonth() {
         // TODO(S11) 7: grupati proiectiile dupa YearMonth intr-un TreeMap (lunile raman in ordine), numarandu-le
         //  (counting), apoi transformati fiecare intrare in MonthCount. Indiciu: occupancyByHall()
-        return List.of();
+        return repository.streamOk()
+                .collect(Collectors.groupingBy(
+                        e -> YearMonth.from(e.getDateTime()),
+                        TreeMap::new,
+                        Collectors.counting()))
+                .entrySet()
+                .stream()
+                .map(e -> new MonthCount(e.getKey(),e.getValue()))
+                .toList();
     }
 }
