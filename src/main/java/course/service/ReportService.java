@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 /**
  * The reports on screenings, computed with streams; the results are records, not maps.
  * Each report reads the data again, so it always shows the current state.
+ * The reports read the screenings with streamOk(), page by page, never the whole table at once.
  */
 public class ReportService {
     private final ScreeningRepository repository;
@@ -52,7 +53,7 @@ public class ReportService {
     public List<MovieTickets> topMovies(int n) {
         if (n <= 0)
             throw new IllegalArgumentException("n trebuie sa fie pozitiv");
-        // TODO(S11) 5: grupati proiectiile dupa film, cu suma biletelor vandute (groupingBy + summingInt),
+        // TODO(S11) 5: grupati proiectiile din repository.streamOk() dupa film, cu suma biletelor vandute (groupingBy + summingInt),
         //  transformati fiecare intrare in MovieTickets, sortati descrescator dupa bilete (apoi dupa titlu)
         //  si pastrati primele n
         return List.of();
@@ -76,7 +77,7 @@ public class ReportService {
      * @return the halls, ordered by name
      */
     public List<HallOccupancy> occupancyByHall() {
-        Map<String, List<Screening>> byHall = repository.stream()
+        Map<String, List<Screening>> byHall = repository.streamOk()
                 .collect(Collectors.groupingBy(Screening::getHall, TreeMap::new, Collectors.toList()));
         return byHall.entrySet().stream()
                 .map(e -> new HallOccupancy(e.getKey(),

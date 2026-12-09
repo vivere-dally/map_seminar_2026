@@ -2,6 +2,7 @@ package course.repository.db;
 
 import course.domain.Movie;
 import course.domain.Screening;
+import course.lib.PageRequest;
 import course.repository.RepositoryException;
 import course.repository.ScreeningRepository;
 
@@ -23,6 +24,8 @@ import java.util.stream.Stream;
  * its movie (JOIN movies), so the reports can use the movie directly.
  */
 public class ScreeningDbRepository implements ScreeningRepository {
+    private static final int PAGE_SIZE = 50;
+
     private final String url;
     private final String username;
     private final String password;
@@ -96,9 +99,30 @@ public class ScreeningDbRepository implements ScreeningRepository {
         return query(SELECT + " ORDER BY s.date_time");
     }
 
+    /**
+     * Reads the screenings page by page, only when the stream asks for them:
+     * at most one page is in memory, never the whole table.
+     *
+     * @return a sequential stream over all the screenings, ordered by id
+     * @throws RepositoryException if a database access error occurs
+     */
     @Override
     public Stream<Screening> streamOk() {
-        return stream();
+        // pagina goala = nu mai sunt proiectii; takeWhile opreste iterarea infinita a paginilor
+        return Stream.iterate(new PageRequest(1, PAGE_SIZE), PageRequest::next)
+                .map(this::findPage)
+                .takeWhile(page -> !page.isEmpty())
+                .flatMap(List::stream);
+    }
+
+    /**
+     * @param pr - the page to be returned
+     * @return the screenings on the page, ordered by id (an empty list - after the last page)
+     * @throws RepositoryException if a database access error occurs
+     */
+    private List<Screening> findPage(PageRequest pr) {
+        // ORDER BY id: fiecare rand are o singura pozitie, deci paginile nu se suprapun
+        return query(SELECT + " ORDER BY s.id LIMIT ? OFFSET ?", pr.pageSize(), pr.offset());
     }
 
     @Override
