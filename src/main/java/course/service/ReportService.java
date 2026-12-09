@@ -59,13 +59,18 @@ public class ReportService {
         //  transformati fiecare intrare in MovieTickets, sortati descrescator dupa bilete (apoi dupa titlu)
         //  si pastrati primele n
         return repository.streamOk()
-                .collect(Collectors.groupingBy(Screening::getMovie, Collectors.summingInt(Screening::getSoldTickets)))
+                .collect(Collectors.groupingBy(
+                        Screening::getMovie,
+                        Collectors.summingInt(Screening::getSoldTickets))
+                )
                 .entrySet()
                 .stream()
                 .map(e -> new MovieTickets(e.getKey(), e.getValue()))
                 .sorted(Comparator.comparingInt(MovieTickets::tickets).reversed()
                         .thenComparing(e -> e.movie().getTitle())
-                ).limit(n).toList();
+                )
+                .limit(n)
+                .toList();
     }
 
     /**
@@ -77,7 +82,15 @@ public class ReportService {
         // TODO(S11) 6: grupati proiectiile dupa regizorul filmului, cu suma pret * bilete vandute
         //  (groupingBy + summingDouble), transformati fiecare intrare in DirectorIncome
         //  si sortati descrescator dupa incasari
-        return List.of();
+        return repository.streamOk()
+                .collect(Collectors.groupingBy(
+                        e -> e.getMovie().getDirector(),
+                        Collectors.summingDouble(e -> e.getPrice() * e.getSoldTickets())))
+                .entrySet()
+                .stream()
+                .map(e -> new DirectorIncome(e.getKey(), e.getValue()))
+                .sorted(Comparator.comparingDouble(DirectorIncome::income).reversed())
+                .toList();
     }
 
     /**
