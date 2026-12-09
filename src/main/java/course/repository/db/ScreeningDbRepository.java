@@ -131,7 +131,7 @@ public class ScreeningDbRepository implements ScreeningRepository {
             throw new IllegalArgumentException("from and to must be not null");
         // TODO(S11) 4: intoarceti proiectiile dintre from si to, filtrate in SQL (WHERE ... BETWEEN ? AND ?),
         //  ordonate cronologic. Folositi SELECT-ul comun si metoda query(...).
-        return List.of();
+        return query(SELECT + " WHERE date_time BETWEEN ? AND ? ORDER BY date_time", Timestamp.valueOf(from), Timestamp.valueOf(to));
     }
 
     @Override
