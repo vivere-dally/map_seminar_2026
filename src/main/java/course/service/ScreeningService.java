@@ -2,12 +2,14 @@ package course.service;
 
 import course.domain.Screening;
 import course.domain.validators.ValidationException;
+import course.lib.event.EntityChangeEventType;
 import course.repository.ScreeningRepository;
 import course.lib.event.EntityChangeEvent;
 import course.lib.observer.ObservableImpl;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Screening operations (ticket sales); after each sale the observers
@@ -51,7 +53,12 @@ public class ScreeningService extends ObservableImpl<EntityChangeEvent<Screening
             throw new ValidationException("Mai sunt doar " + screening.getFreeSeats() + " locuri libere");
 
         // TODO(S11) 1: scadeti biletele vandute din locurile libere ale proiectiei si salvati proiectia in repository
+        screening.setFreeSeats(screening.getFreeSeats() - tickets);
+        Optional<Screening> updateReserved =  repository.update(screening);
+        if(updateReserved.isPresent())
+            throw new ValidationException("There was an error!");
         // TODO(S11) 2: notificati observatorii ca proiectia s-a modificat (EntityChangeEvent de tip UPDATE, cu proiectia)
+        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE, screening));
         return screening;
     }
 }
