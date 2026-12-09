@@ -86,6 +86,12 @@ public class CashierController implements Observer<EntityChangeEvent<Screening>>
         Platform.runLater(() -> {
             // TODO(S11) 3: reincarcati proiectiile; daca proiectia din eveniment este epuizata (isSoldOut),
             //  afisati "SOLD OUT: <titlu>, <data>" in notificationLabel
+            loadScreenings();
+            if(event.getData().isSoldOut()){
+                notificationLabel.setText(String.format("SOLD OUT: %s, %s",
+                        event.getData().getMovie().getTitle(),
+                        FORMAT.format(event.getData().getDateTime())));
+            }
         });
     }
 
