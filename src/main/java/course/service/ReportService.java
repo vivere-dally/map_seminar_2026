@@ -56,9 +56,6 @@ public class ReportService {
     public List<MovieTickets> topMovies(int n) {
         if (n <= 0)
             throw new IllegalArgumentException("n trebuie sa fie pozitiv");
-        // TODO(S11) 5: grupati proiectiile din repository.streamOk() dupa film, cu suma biletelor vandute (groupingBy + summingInt),
-        //  transformati fiecare intrare in MovieTickets, sortati descrescator dupa bilete (apoi dupa titlu)
-        //  si pastrati primele n
         return repository.streamOk()
                 .collect(Collectors.groupingBy(
                         Screening::getMovie,
@@ -80,9 +77,6 @@ public class ReportService {
      * @return the directors, in descending order of the income
      */
     public List<DirectorIncome> incomeByDirector() {
-        // TODO(S11) 6: grupati proiectiile dupa regizorul filmului, cu suma pret * bilete vandute
-        //  (groupingBy + summingDouble), transformati fiecare intrare in DirectorIncome
-        //  si sortati descrescator dupa incasari
         return repository.streamOk()
                 .collect(Collectors.groupingBy(
                         e -> e.getMovie().getDirector(),
@@ -115,8 +109,6 @@ public class ReportService {
      * @return the months in chronological order (TreeMap keeps the keys sorted)
      */
     public List<MonthCount> screeningsPerMonth() {
-        // TODO(S11) 7: grupati proiectiile dupa YearMonth intr-un TreeMap (lunile raman in ordine), numarandu-le
-        //  (counting), apoi transformati fiecare intrare in MonthCount. Indiciu: occupancyByHall()
         return repository.streamOk()
                 .collect(Collectors.groupingBy(
                         e -> YearMonth.from(e.getDateTime()),

@@ -23,13 +23,20 @@ import javafx.stage.Stage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Seminar 9: interfata grafica JavaFX pentru filmele din baza de date cinema.
  * Seminar 11: ferestrele de casa si fereastra de rapoarte, sincronizate prin Observer.
+ * Seminar 12: vanzarile ruleaza asincron, pe executorul aplicatiei.
  */
 public class MovieApp extends Application {
     private static final int CASHIERS = 2;
+
+    // TODO(S12) 2: creati UN SINGUR executor pentru toata aplicatia, un fixed thread pool cu 2 thread-uri
+    //  (Executors.newFixedThreadPool). Toate vanzarile ruleaza pe thread-urile lui - nu un Thread nou la fiecare vanzare.
+    private final ExecutorService executor = null;
 
     @Override
     public void start(Stage stage) throws IOException {
@@ -37,7 +44,7 @@ public class MovieApp extends Application {
         MovieService movieService = new MovieService(createMovieRepository(factory));
         ScreeningRepository screeningRepository = factory.createScreeningRepository();
         // un singur service pentru toate casele: toate observa acelasi obiect
-        ScreeningService screeningService = new ScreeningService(screeningRepository);
+        ScreeningService screeningService = new ScreeningService(screeningRepository, executor);
         ReportService reportService = new ReportService(screeningRepository);
 
         FXMLLoader loader = new FXMLLoader(MovieApp.class.getResource("movie-view.fxml"));
@@ -52,6 +59,14 @@ public class MovieApp extends Application {
         for (int i = 1; i <= CASHIERS; i++)
             openCashierWindow("Cashier " + i, screeningService, stage);
         openReportsWindow(reportService, screeningService, movieService, stage);
+    }
+
+    /**
+     * Called by JavaFX when the application closes: no new sales; the ones in progress may finish.
+     */
+    @Override
+    public void stop() {
+        // TODO(S12) 8: opriti executorul (nu mai accepta vanzari noi, cele in curs se pot termina)
     }
 
     private void openCashierWindow(String title, ScreeningService service, Stage owner) throws IOException {

@@ -16,6 +16,7 @@ import java.time.format.DateTimeFormatter;
  * A cashier window: sells tickets and shows the free seats.
  * Several cashier windows are open at the same time; all of them observe the same service,
  * so a sale made in one window is seen immediately in all the others.
+ * Seminar 12: the sale is asynchronous; the window is not blocked while it runs.
  */
 public class CashierController implements Observer<EntityChangeEvent<Screening>> {
     private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm");
@@ -31,6 +32,7 @@ public class CashierController implements Observer<EntityChangeEvent<Screening>>
     @FXML private Label notificationLabel;
 
     private ScreeningService service;
+    private int pendingSales = 0;   // vanzari pornite din aceasta fereastra si neterminate inca
 
     @FXML
     private void initialize() {
@@ -67,12 +69,26 @@ public class CashierController implements Observer<EntityChangeEvent<Screening>>
         Screening selected = screeningTable.getSelectionModel().getSelectedItem();
         if (selected == null)
             return;
-        try {
-            service.sellTickets(selected.getId(), ticketsSpinner.getValue());
-            // no loadScreenings() here: the service notifies all the windows (update)
-        } catch (RuntimeException e) {
-            Alerts.error(screeningTable, "Sale failed", e.getMessage());
-        }
+        saleStarted();
+        // TODO(S12) 4: apelati service.sellTicketsAsync(selected.getId(), ticketsSpinner.getValue()) - se intoarce
+        //  imediat, vanzarea (3 secunde) ruleaza pe un thread al executorului. Cand se termina
+        //  (thenAccept), apelati saleFinished(). Callback-ul ruleaza pe un thread din pool, NU pe
+        //  thread-ul JavaFX -> folositi Platform.runLater. Nu apelati niciodata get()/join() aici (blocheaza fereastra).
+        // TODO(S12) 5: tratati erorile cu exceptionally: saleFinished() si afisati eroarea cu
+        //  Alerts.error(screeningTable, "Sale failed", mesaj). ex este o CompletionException,
+        //  eroarea reala (ex. "Mai sunt doar 1 locuri libere") este ex.getCause(). Intoarceti null.
+        // no loadScreenings() here: the service notifies all the windows (update)
+    }
+
+    // casierul poate porni alte vanzari intre timp; ambele metode ruleaza doar pe thread-ul JavaFX
+    private void saleStarted() {
+        // TODO(S12) 6: a pornit o vanzare noua - numarati-o si afisati pe butonul de vanzare ca sunt
+        //  vanzari in curs, ex. "Selling… (2)"
+    }
+
+    private void saleFinished() {
+        // TODO(S12) 7: s-a terminat o vanzare - numarati-o; cand nu mai este nicio vanzare in curs butonul
+        //  afiseaza din nou "Sell", altfel "Selling… (n)"
     }
 
     /**
@@ -84,8 +100,6 @@ public class CashierController implements Observer<EntityChangeEvent<Screening>>
     public void update(EntityChangeEvent<Screening> event) {
         // the GUI may be changed only on the JavaFX thread (needed when the sale becomes asynchronous)
         Platform.runLater(() -> {
-            // TODO(S11) 3: reincarcati proiectiile; daca proiectia din eveniment este epuizata (isSoldOut),
-            //  afisati "SOLD OUT: <titlu>, <data>" in notificationLabel
             loadScreenings();
             if(event.getData().isSoldOut()){
                 notificationLabel.setText(String.format("SOLD OUT: %s, %s",
