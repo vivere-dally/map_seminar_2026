@@ -59,9 +59,11 @@ public class MovieController implements Observer<EntityChangeEvent<Movie>> {
         directorColumn.setCellValueFactory(new PropertyValueFactory<>("director"));
         yearColumn.setCellValueFactory(new PropertyValueFactory<>("year"));
         durationColumn.setCellValueFactory(new PropertyValueFactory<>("durationMinutes"));
+
         var noSelection = movieTable.getSelectionModel().selectedItemProperty().isNull();
         deleteButton.disableProperty().bind(noSelection);
         updateButton.disableProperty().bind(noSelection);
+
         movieTable.setOnKeyPressed(x -> {
             if(x.getCode()== KeyCode.ESCAPE) {
                 movieTable.getSelectionModel().clearSelection();
