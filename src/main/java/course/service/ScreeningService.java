@@ -50,19 +50,23 @@ public class ScreeningService extends ObservableImpl<EntityChangeEvent<Screening
      * exceptionally with ValidationException / IllegalArgumentException / RepositoryException
      */
     public CompletableFuture<Screening> sellTicketsAsync(Long screeningId, int tickets) {
-        // TODO(S12) 3: rulati sellTickets pe un thread al executorului si intoarceti CompletableFuture-ul
+        // TODO(S12) 4: rulati sellTickets pe un thread al executorului si intoarceti CompletableFuture-ul
         //  (CompletableFuture.supplyAsync(supplier, executor)) - NU creati un Thread nou
         return null;
     }
 
     /**
-     * Runs on a thread of the executor: read - check - wait (slow server) - write - notify.
-     * The observers are notified on this thread, not on the JavaFX thread.
+     * Sells tickets synchronously: read - check - wait (slow server) - write - notify.
+     * The observers are notified on the thread of the caller; through sellTicketsAsync,
+     * that is a thread of the executor, not the JavaFX thread.
      *
+     * @param screeningId - the id of the screening
+     * @param tickets     - the number of tickets, must be positive
+     * @return the screening after the sale
      * @throws ValidationException      if tickets is not positive or there are not enough free seats
      * @throws IllegalArgumentException if there is no screening with the given id
      */
-    private Screening sellTickets(Long screeningId, int tickets) {
+    public Screening sellTickets(Long screeningId, int tickets) {
         if (tickets <= 0)
             throw new ValidationException("Numarul de bilete trebuie sa fie pozitiv");
         // citire: alt casier poate sa fi vandut locuri intre timp
@@ -74,6 +78,7 @@ public class ScreeningService extends ObservableImpl<EntityChangeEvent<Screening
         // TODO(S12) 1: simulati serverul de bilete lent - asteptati SALE_DURATION_MS milisecunde
         //  inainte de salvare (Thread.sleep). Tratati InterruptedException: refaceti flag-ul de intrerupere
         //  (Thread.currentThread().interrupt()) si aruncati o IllegalStateException.
+        //  Porniti aplicatia si vindeti: fereastra casei se blocheaza 3 secunde.
 
         // scriere
         screening.setFreeSeats(screening.getFreeSeats() - tickets);

@@ -70,24 +70,31 @@ public class CashierController implements Observer<EntityChangeEvent<Screening>>
         if (selected == null)
             return;
         saleStarted();
-        // TODO(S12) 4: apelati service.sellTicketsAsync(selected.getId(), ticketsSpinner.getValue()) - se intoarce
-        //  imediat, vanzarea (3 secunde) ruleaza pe un thread al executorului. Cand se termina
-        //  (thenAccept), apelati saleFinished(). Callback-ul ruleaza pe un thread din pool, NU pe
-        //  thread-ul JavaFX -> folositi Platform.runLater. Nu apelati niciodata get()/join() aici (blocheaza fereastra).
-        // TODO(S12) 5: tratati erorile cu exceptionally: saleFinished() si afisati eroarea cu
+        // TODO(S12) 5: inlocuiti apelul sincron (try/catch de mai jos) cu
+        //  service.sellTicketsAsync(selected.getId(), ticketsSpinner.getValue()) - se intoarce imediat,
+        //  vanzarea (3 secunde) ruleaza pe un thread al executorului. Cand se termina (thenAccept),
+        //  apelati saleFinished(). Callback-ul ruleaza pe un thread din pool, NU pe thread-ul JavaFX
+        //  -> folositi Platform.runLater. Nu apelati niciodata get()/join() aici (blocheaza fereastra).
+        //  Porniti aplicatia si vindeti: fereastra casei nu se mai blocheaza.
+        // TODO(S12) 6: tratati erorile cu exceptionally: saleFinished() si afisati eroarea cu
         //  Alerts.error(screeningTable, "Sale failed", mesaj). ex este o CompletionException,
         //  eroarea reala (ex. "Mai sunt doar 1 locuri libere") este ex.getCause(). Intoarceti null.
-        // no loadScreenings() here: the service notifies all the windows (update)
+        try {
+            service.sellTickets(selected.getId(), ticketsSpinner.getValue());
+            // no loadScreenings() here: the service notifies all the windows (update)
+        } catch (RuntimeException e) {
+            Alerts.error(screeningTable, "Sale failed", e.getMessage());
+        }
     }
 
     // casierul poate porni alte vanzari intre timp; ambele metode ruleaza doar pe thread-ul JavaFX
     private void saleStarted() {
-        // TODO(S12) 6: a pornit o vanzare noua - numarati-o si afisati pe butonul de vanzare ca sunt
+        // TODO(S12) 7: a pornit o vanzare noua - numarati-o si afisati pe butonul de vanzare ca sunt
         //  vanzari in curs, ex. "Selling… (2)"
     }
 
     private void saleFinished() {
-        // TODO(S12) 7: s-a terminat o vanzare - numarati-o; cand nu mai este nicio vanzare in curs butonul
+        // TODO(S12) 8: s-a terminat o vanzare - numarati-o; cand nu mai este nicio vanzare in curs butonul
         //  afiseaza din nou "Sell", altfel "Selling… (n)"
     }
 

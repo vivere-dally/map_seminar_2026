@@ -66,7 +66,7 @@ public class MovieApp extends Application {
      */
     @Override
     public void stop() {
-        // TODO(S12) 8: opriti executorul (nu mai accepta vanzari noi, cele in curs se pot termina)
+        // TODO(S12) 3: opriti executorul (nu mai accepta vanzari noi, cele in curs se pot termina)
     }
 
     private void openCashierWindow(String title, ScreeningService service, Stage owner) throws IOException {
