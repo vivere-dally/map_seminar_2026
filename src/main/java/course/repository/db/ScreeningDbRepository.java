@@ -204,4 +204,20 @@ public class ScreeningDbRepository implements ScreeningRepository {
             throw new RepositoryException("Eroare la update: " + e.getMessage(), e);
         }
     }
+
+
+    @Override
+    public boolean sellTickets(Long screeningId, int tickets) {
+        try (Connection connection = DriverManager.getConnection(url, username, password);
+             PreparedStatement ps = connection.prepareStatement(
+                     "UPDATE screenings SET free_seats = free_seats - ? WHERE id = ? AND free_seats >= ?")) {
+            ps.setInt(1, tickets);
+            ps.setLong(2, screeningId);
+            ps.setInt(3, tickets);
+            int rows = ps.executeUpdate();
+            return rows != 0;
+        } catch (SQLException e) {
+            throw new RepositoryException("Eroare la update: " + e.getMessage(), e);
+        }
+    }
 }

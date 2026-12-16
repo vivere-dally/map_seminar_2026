@@ -66,15 +66,13 @@ public class ScreeningService extends ObservableImpl<EntityChangeEvent<Screening
      * @throws ValidationException      if tickets is not positive or there are not enough free seats
      * @throws IllegalArgumentException if there is no screening with the given id
      */
-    public synchronized Screening sellTickets(Long screeningId, int tickets) {
+    public Screening sellTickets(Long screeningId, int tickets) {
         if (tickets <= 0)
             throw new ValidationException("Numarul de bilete trebuie sa fie pozitiv");
         // citire: alt casier poate sa fi vandut locuri intre timp
         Screening screening = repository.findOne(screeningId)
                 .orElseThrow(() -> new IllegalArgumentException("Nu exista proiectia cu id-ul " + screeningId));
         // verificare
-        if (tickets > screening.getFreeSeats())
-            throw new ValidationException("Mai sunt doar " + screening.getFreeSeats() + " locuri libere");
         // TODO(S12) 1: simulati serverul de bilete lent - asteptati SALE_DURATION_MS milisecunde
         //  inainte de salvare (Thread.sleep). Tratati InterruptedException: refaceti flag-ul de intrerupere
         //  (Thread.currentThread().interrupt()) si aruncati o IllegalStateException.
@@ -87,11 +85,11 @@ public class ScreeningService extends ObservableImpl<EntityChangeEvent<Screening
         }
 
         // scriere
-        screening.setFreeSeats(screening.getFreeSeats() - tickets);
-        Optional<Screening> updateReserved =  repository.update(screening);
-        if(updateReserved.isPresent())
-            throw new ValidationException("There was an error!");
-        notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE, screening));
-        return screening;
+        if (repository.sellTickets(screeningId, tickets)) {
+            notifyObservers(new EntityChangeEvent<>(EntityChangeEventType.UPDATE, screening));
+            return screening;
+        }
+
+        throw new ValidationException("Could not sell the tickets");
     }
 }

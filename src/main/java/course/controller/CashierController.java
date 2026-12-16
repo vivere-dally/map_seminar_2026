@@ -85,12 +85,10 @@ public class CashierController implements Observer<EntityChangeEvent<Screening>>
                         Platform.runLater(this::saleFinished);
                     })
                     .exceptionally((er) -> {
-
                         Platform.runLater(()->{
                             Alerts.error(screeningTable, "Sale failed", er.getCause().getMessage());
                             saleFinished();
                         });
-
                         return null;
                     });
             // no loadScreenings() here: the service notifies all the windows (update)

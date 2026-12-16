@@ -24,4 +24,6 @@ public interface ScreeningRepository extends Repository<Long, Screening> {
      * @throws IllegalArgumentException if from is null
      */
     List<Screening> findFrom(LocalDateTime from);
+
+    boolean sellTickets(Long screeningId, int tickets);
 }
