@@ -80,7 +80,13 @@ public class CashierController implements Observer<EntityChangeEvent<Screening>>
         //  Alerts.error(screeningTable, "Sale failed", mesaj). ex este o CompletionException,
         //  eroarea reala (ex. "Mai sunt doar 1 locuri libere") este ex.getCause(). Intoarceti null.
         try {
-            service.sellTickets(selected.getId(), ticketsSpinner.getValue());
+            var future = service.sellTicketsAsync(selected.getId(), ticketsSpinner.getValue());
+            future.thenAccept((sc) -> saleFinished())
+                    .exceptionally((er) -> {
+                        Alerts.error(screeningTable, "Sale failed", er.getCause().getMessage());
+                        saleFinished();
+                        return null;
+                    });
             // no loadScreenings() here: the service notifies all the windows (update)
         } catch (RuntimeException e) {
             Alerts.error(screeningTable, "Sale failed", e.getMessage());

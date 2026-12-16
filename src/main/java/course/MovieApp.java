@@ -36,7 +36,7 @@ public class MovieApp extends Application {
 
     // TODO(S12) 2: creati UN SINGUR executor pentru toata aplicatia, un fixed thread pool cu 2 thread-uri
     //  (Executors.newFixedThreadPool). Toate vanzarile ruleaza pe thread-urile lui - nu un Thread nou la fiecare vanzare.
-    private final ExecutorService executor = null;
+    private final ExecutorService executor = Executors.newFixedThreadPool(2);
 
     @Override
     public void start(Stage stage) throws IOException {
@@ -67,6 +67,7 @@ public class MovieApp extends Application {
     @Override
     public void stop() {
         // TODO(S12) 3: opriti executorul (nu mai accepta vanzari noi, cele in curs se pot termina)
+        executor.shutdown();
     }
 
     private void openCashierWindow(String title, ScreeningService service, Stage owner) throws IOException {

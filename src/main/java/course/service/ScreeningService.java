@@ -52,7 +52,7 @@ public class ScreeningService extends ObservableImpl<EntityChangeEvent<Screening
     public CompletableFuture<Screening> sellTicketsAsync(Long screeningId, int tickets) {
         // TODO(S12) 4: rulati sellTickets pe un thread al executorului si intoarceti CompletableFuture-ul
         //  (CompletableFuture.supplyAsync(supplier, executor)) - NU creati un Thread nou
-        return null;
+        return CompletableFuture.supplyAsync(() -> sellTickets(screeningId, tickets), executor);
     }
 
     /**
@@ -79,6 +79,12 @@ public class ScreeningService extends ObservableImpl<EntityChangeEvent<Screening
         //  inainte de salvare (Thread.sleep). Tratati InterruptedException: refaceti flag-ul de intrerupere
         //  (Thread.currentThread().interrupt()) si aruncati o IllegalStateException.
         //  Porniti aplicatia si vindeti: fereastra casei se blocheaza 3 secunde.
+        try {
+            Thread.sleep(3000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new ValidationException("Slow ticket server", e);
+        }
 
         // scriere
         screening.setFreeSeats(screening.getFreeSeats() - tickets);
