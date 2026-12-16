@@ -81,10 +81,16 @@ public class CashierController implements Observer<EntityChangeEvent<Screening>>
         //  eroarea reala (ex. "Mai sunt doar 1 locuri libere") este ex.getCause(). Intoarceti null.
         try {
             var future = service.sellTicketsAsync(selected.getId(), ticketsSpinner.getValue());
-            future.thenAccept((sc) -> saleFinished())
+            future.thenAccept((sc) ->{
+                        Platform.runLater(this::saleFinished);
+                    })
                     .exceptionally((er) -> {
-                        Alerts.error(screeningTable, "Sale failed", er.getCause().getMessage());
-                        saleFinished();
+
+                        Platform.runLater(()->{
+                            Alerts.error(screeningTable, "Sale failed", er.getCause().getMessage());
+                            saleFinished();
+                        });
+
                         return null;
                     });
             // no loadScreenings() here: the service notifies all the windows (update)
@@ -97,11 +103,16 @@ public class CashierController implements Observer<EntityChangeEvent<Screening>>
     private void saleStarted() {
         // TODO(S12) 7: a pornit o vanzare noua - numarati-o si afisati pe butonul de vanzare ca sunt
         //  vanzari in curs, ex. "Selling… (2)"
+        pendingSales++;
+        sellButton.setText(String.format("Selling... (%d)",pendingSales));
     }
 
     private void saleFinished() {
         // TODO(S12) 8: s-a terminat o vanzare - numarati-o; cand nu mai este nicio vanzare in curs butonul
         //  afiseaza din nou "Sell", altfel "Selling… (n)"
+        pendingSales--;
+        if(pendingSales == 0) sellButton.setText("Sell");
+        else sellButton.setText(String.format("Selling... (%d)",pendingSales));
     }
 
     /**

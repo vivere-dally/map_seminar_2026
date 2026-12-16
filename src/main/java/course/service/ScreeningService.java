@@ -66,7 +66,7 @@ public class ScreeningService extends ObservableImpl<EntityChangeEvent<Screening
      * @throws ValidationException      if tickets is not positive or there are not enough free seats
      * @throws IllegalArgumentException if there is no screening with the given id
      */
-    public Screening sellTickets(Long screeningId, int tickets) {
+    public synchronized Screening sellTickets(Long screeningId, int tickets) {
         if (tickets <= 0)
             throw new ValidationException("Numarul de bilete trebuie sa fie pozitiv");
         // citire: alt casier poate sa fi vandut locuri intre timp
